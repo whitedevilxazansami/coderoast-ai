@@ -2,16 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CodeRoast AI 🔥</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 720px; margin: 40px auto; padding: 20px; }
-    h1 { color: #fb923c; margin-bottom: 4px; }
-    .subtitle { color: #94a3b8; margin-bottom: 20px; }
-    input, select, textarea { width: 100%; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin: 8px 0; font-family: monospace; box-sizing: border-box; }
-    .controls { display: flex; gap: 10px; align-items: center; }
-    button { background: #f97316; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; white-space: nowrap; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; max-width: 740px; margin: 40px auto; padding: 20px; }
+    h1 { color: #fb923c; margin-bottom: 4px; font-size: 2rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 24px; }
+    input, select, textarea { width: 100%; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin: 8px 0; font-family: monospace; font-size: 14px; box-sizing: border-box; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #fb923c; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .controls select { flex: 1; min-width: 220px; }
+    button { background: #f97316; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; transition: background 0.2s; }
     button:hover { background: #ea580c; }
-    #output { background: #1e293b; padding: 20px; border-radius: 8px; margin-top: 20px; white-space: pre-wrap; line-height: 1.6; border-left: 4px solid #fb923c; display: none; }
+    .secondary-btn { background: #334155; font-size: 13px; padding: 8px 14px; }
+    .secondary-btn:hover { background: #475569; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    #outputContainer { background: #1e293b; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #fb923c; display: none; }
+    #output { white-space: pre-wrap; line-height: 1.6; font-size: 15px; }
   </style>
 </head>
 <body>
@@ -22,29 +29,51 @@
   
   <div class="controls">
     <select id="level">
-      <option value="mild and encouraging">Roast Level: Mild (Beginner Friendly)</option>
-      <option value="witty and sarcastic" selected>Roast Level: Medium (Senior Dev)</option>
-      <option value="savage, dramatic, and hilarious">Roast Level: Emotional Damage 💀</option>
+      <option value="mild, friendly, and encouraging">Roast Level: 🌱 Mild (Beginner Friendly)</option>
+      <option value="witty, sharp, and sarcastic" selected>Roast Level: 😏 Medium (Senior Dev)</option>
+      <option value="savage, dramatic, and hilariously ruthless">Roast Level: 💀 Emotional Damage</option>
     </select>
     <button onclick="roastCode()">🔥 Roast & Fix</button>
   </div>
 
+  <div class="toolbar">
+    <span style="color: #94a3b8; font-size: 13px;">Your Code:</span>
+    <button class="secondary-btn" onclick="loadSample()">Load Ugly Sample Code</button>
+  </div>
   <textarea id="codeInput" rows="9" placeholder="Paste your broken or ugly code here..."></textarea>
-  <div id="output"></div>
+
+  <div id="outputContainer">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <strong style="color: #fb923c;">🔥 Roast & Fix Result</strong>
+      <button class="secondary-btn" onclick="copyOutput()">📋 Copy Result</button>
+    </div>
+    <div id="output"></div>
+  </div>
 
   <script>
+    function loadSample() {
+      document.getElementById('codeInput').value =
+`function checkEven(num) {
+  if (num == 2) { return true; }
+  if (num == 4) { return true; }
+  if (num == 6) { return true; }
+  else { return "maybe"; }
+}`;
+    }
+
     async function roastCode() {
       const apiKey = document.getElementById('apiKey').value.trim();
       const code = document.getElementById('codeInput').value.trim();
       const level = document.getElementById('level').value;
+      const container = document.getElementById('outputContainer');
       const output = document.getElementById('output');
 
       if (!apiKey || !code) return alert("Please enter both your Gemini API key and some code!");
 
-      output.style.display = "block";
+      container.style.display = "block";
       output.innerText = "🔥 Heating up the grill...";
 
-      const prompt = `You are a ${level} senior software engineer. First, give a short, funny roast of the code below. Second, list the exact bugs/bad practices in bullet points. Third, provide the clean, fixed version of the code.\n\nCode:\n${code}`;
+      const prompt = `You are a ${level} senior software engineer. First, give a short, funny roast of the code below. Second, list the exact bugs or bad practices in bullet points. Third, provide the clean, fixed version of the code.\n\nCode:\n${code}`;
 
       try {
         const res = await fetch(`https://googleapis.com{apiKey}`, {
@@ -53,10 +82,20 @@
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
         });
         const data = await res.json();
-        output.innerText = data.candidates.content.parts.text;
+        if (data.error) {
+          output.innerText = "API Error: " + data.error.message;
+          return;
+        }
+        output.innerText = data.candidates[0].content.parts[0].text;
       } catch (err) {
-        output.innerText = "Error: Check your API key or internet connection.";
+        output.innerText = "Network Error: Check your API key or internet connection.";
       }
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output').innerText;
+      navigator.clipboard.writeText(text);
+      alert("Copied to clipboard!");
     }
   </script>
 </body>
